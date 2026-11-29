@@ -1,5 +1,27 @@
 ## 2026-11
 
+### 1.0.9 (2026-11-29)
+
+新增检查更新，支持本地安装更新包，修复二维码登录
+
+新功能：更新检查
+
+转到 关于 → 检查更新 即可检查 GitHub Release 上的新版本，下载并校验后直接安装，也可以直接安装手机里已有的 BAR 更新包。
+
+问题修复：二维码登录
+
+现在可以通过二维码登录，感谢雾月的修复。
+
+![关于页里的检查更新入口](update-images/netease-1.0.9-update.png)
+
+![登录页的二维码登录](update-images/netease-1.0.9-qrlogin.png)
+
+English
+
+New feature: software update checker. Go to About → Check Update to get a new version from GitHub Releases, or install a BAR file you already have.
+
+Bug fix: QR code login now works. Thanks to 雾月.
+
 ### 1.0.8 (2026-11-14)
 
 性能优化
