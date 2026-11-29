@@ -15,6 +15,7 @@
 #include <QByteArray>
 #include <QDateTime>
 #include <QList>
+#include <QMap>
 #include <QString>
 #include <QStringList>
 
@@ -61,6 +62,8 @@ public:
 
     /*! 所有 cookie（调试用） */
     QList<NmCookie> all() const { return m_cookies; }
+    /*! 收到过的 cookie 名（调试用，不含值） */
+    QStringList names() const;
 
 private:
     void store(const NmCookie &cookie);
@@ -68,6 +71,12 @@ private:
     static bool domainMatches(const QString &host, const NmCookie &cookie);
 
     QList<NmCookie> m_cookies;
+    /*
+     * ★ 扫码登录专用兜底：Set-Cookie 的原始 name=value。
+     *   有些设备时钟不准，store() 会按 Expires 把刚收到的 MUSIC_U 判成过期删掉；
+     *   这里单独留一份不看过期时间的原始值，只给 value() 用（不参与请求头）。
+     */
+    QMap<QString, QString> m_rawValues;
 };
 
 } // namespace nm

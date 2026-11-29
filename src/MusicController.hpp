@@ -183,6 +183,14 @@ class MusicController : public QObject
     Q_PROPERTY(QString qrImagePath READ qrImagePath NOTIFY qrStateChanged)
     /*! 给界面显示的一句提示（"请用网易云音乐 App 扫码" 之类） */
     Q_PROPERTY(QString qrStatusText READ qrStatusText NOTIFY qrStateChanged)
+    /*!
+     * 扫码登录【且账号校验通过】后 +1。
+     * QML 用这个版本号显式关掉扫码页/登录页并跳到「用户」Tab ——
+     * 不能只等 loggedIn 变化：扫码前可能已经登录（多账号场景），
+     * 那种情况下 loggedIn 本来就是 true，属性不会变，页面就不会跳。
+     */
+    Q_PROPERTY(int qrLoginSuccessVersion READ qrLoginSuccessVersion
+               NOTIFY qrLoginSuccessChanged)
 
     /*! 循环模式：1=列表循环 2=单曲循环（默认 1） */
     Q_PROPERTY(int repeatMode READ repeatMode NOTIFY repeatModeChanged)
@@ -892,6 +900,7 @@ public:
     int qrStatus() const { return m_qrStatus; }
     QString qrImagePath() const { return m_qrImagePath; }
     QString qrStatusText() const { return m_qrStatusText; }
+    int qrLoginSuccessVersion() const { return m_qrLoginSuccessVersion; }
 
 private:
     /*! 内部用：改扫码登录状态（状态 + 提示文字一起刷，见 qrStateChanged） */
@@ -1084,6 +1093,8 @@ signals:
     void lastRawChanged();
     /*! 扫码登录状态变了（qrStatus / qrImagePath / qrStatusText 三个一起刷） */
     void qrStateChanged();
+    /*! 扫码登录成功且账号校验通过 —— QML 据此关页 + 跳到「用户」Tab */
+    void qrLoginSuccessChanged();
     void loginChanged();
     void lastLoginErrorChanged();
     void bitrateChanged(int br);
@@ -1415,6 +1426,10 @@ private:
     QString m_qrStatusText;
     /*! 状态轮询定时器（3 秒一次，只在扫码登录页面打开期间跑） */
     QTimer *m_qrTimer;
+    /*! 803 已拿到凭证、正在等 /nuser/account/get 校验 */
+    bool m_qrLoginPending;
+    /*! 见 qrLoginSuccessVersion */
+    int m_qrLoginSuccessVersion;
 
     /*! 推荐页独立模型（见 recommendSongs 属性） */
     bb::cascades::ArrayDataModel *m_recommendSongs;

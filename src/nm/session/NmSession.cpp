@@ -134,8 +134,12 @@ void NmSession::save() const
 
 QString NmSession::cookieHeader() const
 {
+    /*
+     * ★ 扫码取 key / 轮询阶段也要带客户端标识（真机验证过的参数），
+     *   原来只有一个 os=pc，且调用方还因 hasCookie() 判断根本没发出去。
+     */
     if (m_musicU.isEmpty())
-        return QString(QLatin1String("os=pc"));
+        return QString(QLatin1String("os=pc; appver=2.9.8;"));
 
     return QString(QLatin1String("MUSIC_U=%1; os=pc; appver=8.10.05; "
                                  "osver=Microsoft-Windows-10; channel=netease"))
@@ -159,10 +163,16 @@ QString NmSession::maskCredential(const QString &musicU)
     if (musicU.isEmpty())
         return QString();
     if (musicU.size() <= 12)
-        return QString(QLatin1String("…"));
+        return QLatin1String("...");
 
-    // 只露头尾：界面上显示"00AC6E94…4D5A"这种，够用户认出是哪一个就行
-    return musicU.left(8) + QLatin1String("…") + musicU.right(4);
+    /*
+     * 只露头尾：界面上显示 "00AC6E94...4D5A" 这种，够用户认出是哪一个就行。
+     * ★ 原来写的是 QLatin1String("…")：省略号是 UTF-8 三字节 E2 80 A6，
+     *   用 QLatin1String 包会把这三个字节当三个 Latin1 字符，BB10 上显示成
+     *   "à|" 之类的乱码（真机截图里 MUSIC_U 中间那串乱码就是它）。
+     *   这里直接用 ASCII 的 "..."，彻底避开编码问题。
+     */
+    return musicU.left(8) + QLatin1String("...") + musicU.right(4);
 }
 
 int NmSession::indexOfId(const QString &id) const

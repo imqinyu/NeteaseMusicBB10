@@ -208,6 +208,8 @@ MusicController::MusicController(QObject *parent)
     m_cookieStore = 0;
     m_qrStatus = 0;
     m_qrTimer = 0;
+    m_qrLoginPending = false;
+    m_qrLoginSuccessVersion = 0;
 
     // 轻提示固定在【屏幕底部】（默认在正中，会挡住封面和时间条）
     m_toast->setPosition(bb::system::SystemUiPosition::BottomCenter);
@@ -352,7 +354,7 @@ MusicController::MusicController(QObject *parent)
             this, SLOT(onQrStatusFinished(int, nm::NmParsers::QrStatusParse)));
 
     m_qrTimer = new QTimer(this);
-    m_qrTimer->setInterval(3000);       // 参考项目 cloudmusicqt 就是这个间隔
+    m_qrTimer->setInterval(2000);       // 与真机验证过的 probe 一致（2 秒一拍）
     connect(m_qrTimer, SIGNAL(timeout()), this, SLOT(onQrPollTick()));
 
     /*
@@ -470,9 +472,9 @@ void MusicController::logout()
 // ===================== 扫码登录（二维码） =====================
 //
 // 流程和参考项目 cloudmusicqt 一致：
-//   1) GET /api/login/qrcode/unikey?type=3          → 拿 key
-//   2) 本地把 "http://music.163.com/login?codekey=<key>" 画成二维码
-//   3) 每 3 秒 GET /api/login/qrcode/client/login     → 问状态
+//   1) GET /api/login/qrcode/unikey?type=1          → 拿 key（type=1 才是真机验证过的）
+//   2) 本地把 "https://music.163.com/login?codekey=<key>" 画成二维码
+//   3) 每 2 秒 GET /api/login/qrcode/client/login?type=1 → 问状态
 //        800 过期 / 801 待扫码 / 802 待确认 / 803 成功
 //   4) 803 那次响应带 Set-Cookie（MUSIC_U），取出来走和"粘贴登录"一样的校验
 //
@@ -487,13 +489,13 @@ void MusicController::setQrState(int status, const QString &text)
 
 void MusicController::startQrLogin()
 {
-    if (m_loggedIn) {
-        setQrState(4, NmTr("E5B7B2E7BB8FE799BBE5BD95E4BA86"));
-        return;
-    }
-
+    /*
+     * ★ 已登录时也允许扫码（"新增账号"场景）。原来这里直接返回，
+     *   页面只会显示"已登录"，根本扫不了码；真正切换账号在 803 里处理。
+     */
     m_qrKey.clear();
     m_qrImagePath.clear();
+    m_qrLoginPending = false;
     setQrState(1, NmTr("E6ADA3E59CA8E88EB7E58F96E4BA8CE7BBB4E7A081E280A6"));
 
     m_api->fetchQrKey();
@@ -511,6 +513,7 @@ void MusicController::cancelQrLogin()
     if (m_qrTimer)
         m_qrTimer->stop();
     m_qrKey.clear();
+    m_qrLoginPending = false;
     setQrState(0, QString());
 }
 
@@ -532,7 +535,7 @@ void MusicController::onQrKeyFinished(int requestId,
      * 二维码内容就是网易这个登录地址（照参考项目）。
      * 图片本地画（见 NmQrCode 头注释里为什么不用服务端出图）。
      */
-    const QString url = QLatin1String("http://music.163.com/login?codekey=")
+    const QString url = QLatin1String("https://music.163.com/login?codekey=")
                         + m_qrKey;
     /*
      * ★ 文件名带上 key：刷新时路径会变，QML 那边 imageSource 的值才跟着变，
@@ -575,7 +578,7 @@ void MusicController::onQrStatusFinished(int requestId,
     Q_UNUSED(requestId);
 
     if (!result.ok)
-        return;          // 单次轮询失败不打扰用户，下一拍（3 秒后）继续
+        return;          // 单次轮询失败不打扰用户，下一拍（2 秒后）继续
 
     switch (result.code) {
 
@@ -600,15 +603,40 @@ void MusicController::onQrStatusFinished(int requestId,
             m_qrTimer->stop();
 
         /*
-         * ★ 凭证在这次响应的 Set-Cookie 里 —— NmHttpClient 已经收进
-         *   m_cookieStore（构造函数里注入的），从这里取出来。
+         * ★ 凭证优先取这次响应的 Set-Cookie（NmHttpClient 已收进
+         *   m_cookieStore）；但服务端有时只在响应体 cookies 字段里给，
+         *   所以再兜一层，否则界面会永远卡在"授权成功，正在登录…"。
          */
-        const QString musicU = m_cookieStore
-                               ? m_cookieStore->value(QLatin1String("MUSIC_U"))
-                               : QString();
+        const QString headerMusicU = m_cookieStore
+                                     ? m_cookieStore->value(QLatin1String("MUSIC_U"))
+                                     : QString();
+        const QString bodyMusicU = result.cookies;
+        const QString musicU = headerMusicU.isEmpty() ? bodyMusicU : headerMusicU;
+        const char *cookieSource = headerMusicU.isEmpty() ? "body" : "set-cookie";
+        fprintf(stderr,
+                "[NM] QR 803: hdrLen=%d bodyLen=%d used=%s names=%s\n",
+                headerMusicU.size(), bodyMusicU.size(), cookieSource,
+                m_cookieStore
+                    ? qPrintable(m_cookieStore->names().join(QLatin1String(",")))
+                    : "none");
+        fflush(stderr);
+
         if (musicU.isEmpty()) {
             qWarning("MusicController: qr authorized but NO MUSIC_U in cookie");
-            setQrState(6, NmTr("E68E88E69D83E68890E58A9FEFBC8CE4BD86E6B2A1E68BBFE588B0E799BBE5BD95E587ADE8AF81"));
+            /*
+             * 诊断直接显示在界面上 —— 独立安装的 BAR 看不到 stderr 日志，
+             * 之前几轮都因为拿不到日志在盲改。H=响应头取到的长度，
+             * B=响应体取到的长度，C=收到的 cookie 名列表。用户截图即可反馈。
+             */
+            const QString cookieNames = m_cookieStore
+                    ? m_cookieStore->names().join(QLatin1String(","))
+                    : QString(QLatin1String("none"));
+            const QString diag =
+                NmTr("E68E88E69D83E68890E58A9FEFBC8CE4BD86E6B2A1E68BBFE588B0E799BBE5BD95E587ADE8AF81")
+                + QString(QLatin1String(" [H%1 B%2 C=%3]"))
+                    .arg(headerMusicU.size()).arg(bodyMusicU.size())
+                    .arg(cookieNames);
+            setQrState(6, diag);
             return;
         }
 
@@ -618,9 +646,28 @@ void MusicController::onQrStatusFinished(int requestId,
         }
 
         /*
+         * 已登录时扫码 = 换账号：先清掉上一个账号的内存数据，
+         * 否则校验期间"我的"页会短暂顶着旧昵称/旧歌单（和 switchAccount 一致）。
+         */
+        if (m_loggedIn) {
+            m_loggedIn = false;
+            m_nickName.clear();
+            m_userId = 0;
+            m_userAvatarUrl.clear();
+            m_favoritePlaylistId.clear();
+            m_playlists->clear();
+            ++m_playlistsVersion;
+            emit playlistsChanged();
+            emit loginChanged();
+        }
+
+        /*
          * 后面和「粘贴登录」完全一致：校验一次，成功会自动拉歌单等级那些
          * （见 onAccountFinished）。
+         * ★ m_qrLoginPending 用来让 onAccountFinished 知道这次校验是扫码触发的 ——
+         *   校验通过后发 qrLoginSuccessChanged，QML 才会显式关掉扫码页并跳页。
          */
+        m_qrLoginPending = true;
         setQrState(4, NmTr("E68E88E69D83E68890E58A9FEFBC8CE6ADA3E59CA8E799BBE5BD95E280A6"));
         setLoading(true);
         m_api->fetchAccount();
@@ -4475,6 +4522,14 @@ void MusicController::onAccountFinished(int requestId,
                 NmTr("E799BBE5BD95E5B7B2E5A4B1E69588EFBC8CE8AFB7E9878DE696B0E7B298E8B4B44D555349435F55");
             emit lastLoginErrorChanged();
         }
+        fprintf(stderr, "[NM] account check FAILED ok=%d valid=%d qrPending=%d\n",
+                result.ok ? 1 : 0, result.account.valid ? 1 : 0,
+                m_qrLoginPending ? 1 : 0);
+        fflush(stderr);
+        if (m_qrLoginPending) {
+            m_qrLoginPending = false;
+            setQrState(6, NmTr("E799BBE5BD95E5B7B2E5A4B1E69588EFBC8CE8AFB7E9878DE696B0E7B298E8B4B44D555349435F55"));
+        }
         emit loginChanged();
         return;
     }
@@ -4486,6 +4541,19 @@ void MusicController::onAccountFinished(int requestId,
     if (!result.account.avatarUrl.isEmpty())
         m_userAvatarUrl = result.account.avatarUrl;
     emit profileChanged();
+
+    /*
+     * ★ 扫码登录专用：账号校验通过后显式通知 QML 关页 + 跳「用户」Tab。
+     *   不依赖 loggedIn 从 false 变 true —— 多账号场景下它可能本来就是 true。
+     */
+    if (m_qrLoginPending) {
+        m_qrLoginPending = false;
+        ++m_qrLoginSuccessVersion;
+        fprintf(stderr, "[NM] QR login SUCCESS -> version=%d\n",
+                m_qrLoginSuccessVersion);
+        fflush(stderr);
+        emit qrLoginSuccessChanged();
+    }
 
     /*
      * ★ 校验通过 = 这份凭证有效 → 记进"已保存账号"（多账号用）。
@@ -4572,7 +4640,8 @@ void MusicController::onRecommendFinished(int requestId,
                       "EFBC8CE8AFB7E58588E799BBE5BD95"));         // 每日推荐为空，请先登录
 
     m_playlistInfo.clear();
-    m_playlistInfo.insert(QLatin1String("name"), QLatin1String("每日推荐"));
+    // ★ 不能用 QLatin1String 包中文：它是 UTF-8 多字节，按 Latin1 解释会乱码
+    m_playlistInfo.insert(QLatin1String("name"), QString::fromUtf8("每日推荐"));
     ++m_playlistInfoVersion;
     emit playlistInfoChanged();
 
@@ -4659,7 +4728,9 @@ void MusicController::onLevelFinished(int requestId,
         return;
 
     m_userLevel = result.level;
-    m_userPlayCount = result.playCount;
+    // 接口偶尔回 0（字段缺失/临时异常），别把已经拿到的正确值清掉
+    if (result.playCount > 0 || m_userPlayCount <= 0)
+        m_userPlayCount = result.playCount;
     emit profileChanged();
 }
 

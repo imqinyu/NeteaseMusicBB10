@@ -70,17 +70,36 @@ TabbedPane {
     onLoggedInNowChanged: {
         if (!music.loggedIn)
             return
-        var nav = root.activePane
-        if (!nav)
-            return
+        root.closeLoginPages()
+    }
 
-        /*
-         * ★ 扫码登录页是【叠在登录页之上】推的（栈：… → loginPage →
-         *   barcodeLoginPage），所以登录成功后要连着弹两层才回得到进入前的
-         *   页面 —— 只弹一层的话会卡在登录页上。
-         *
-         *   粘贴登录那条路只有一层，第一个 if 不命中，行为不变。
-         */
+    /*
+     * ★ 扫码登录成功（803 + 账号校验通过）的显式通知。
+     *   不能只靠 loggedInNow：多账号场景下扫码前可能已经登录，
+     *   loggedIn 一直是 true，属性不变 → 上面的 handler 根本不触发 → 页面不跳。
+     */
+    property int qrLoginSuccessVersion: music.qrLoginSuccessVersion
+    onQrLoginSuccessVersionChanged: {
+        if (qrLoginSuccessVersion <= 0)
+            return
+        music.trace("qr login success -> close pages + switch to mine tab")
+        root.closeLoginPages()
+        root.activeTab = mineTab
+    }
+
+    /*
+     * 关掉登录相关页面。扫码页叠在登录页之上（… → loginPage →
+     * barcodeLoginPage），要连弹两层；粘贴登录只有一层，第二个 if 不命中。
+     * 两个登录信号可能同一次登录里都触发，所以这里每次都重新判栈顶，
+     * 保证重复调用是安全的。
+     */
+    function closeLoginPages() {
+        var nav = root.activePane
+        if (!nav) {
+            music.trace("closeLoginPages: NO activePane")
+            return
+        }
+        music.trace("closeLoginPages: top=" + (nav.top ? nav.top.objectName : "null"))
         if (nav.top && nav.top.objectName == "barcodeLoginPage")
             nav.pop()
         if (nav.top && nav.top.objectName == "loginPage")
@@ -333,6 +352,9 @@ TabbedPane {
                         page.myList.dataModel = null
                     if (page.objectName == "mvPlayerPage")
                         page.stopPlayback(true)
+                    // 离开扫码页立刻停轮询，防止在后台每 3 秒继续问状态
+                    if (page.objectName == "barcodeLoginPage")
+                        music.cancelQrLogin()
                     page.destroy()
                 }
                 Application.menuEnabled = true
@@ -626,6 +648,9 @@ TabbedPane {
                         page.myList.dataModel = null
                     if (page.objectName == "mvPlayerPage")
                         page.stopPlayback(true)
+                    // 离开扫码页立刻停轮询，防止在后台每 3 秒继续问状态
+                    if (page.objectName == "barcodeLoginPage")
+                        music.cancelQrLogin()
                     page.destroy()
                 }
                 Application.menuEnabled = true
@@ -889,6 +914,9 @@ TabbedPane {
                         page.myList.dataModel = null
                     if (page.objectName == "mvPlayerPage")
                         page.stopPlayback(true)
+                    // 离开扫码页立刻停轮询，防止在后台每 3 秒继续问状态
+                    if (page.objectName == "barcodeLoginPage")
+                        music.cancelQrLogin()
                     page.destroy()
                 }
                 Application.menuEnabled = true
@@ -1136,6 +1164,9 @@ TabbedPane {
                         page.myList.dataModel = null
                     if (page.objectName == "mvPlayerPage")
                         page.stopPlayback(true)
+                    // 离开扫码页立刻停轮询，防止在后台每 3 秒继续问状态
+                    if (page.objectName == "barcodeLoginPage")
+                        music.cancelQrLogin()
                     page.destroy()
                 }
                 Application.menuEnabled = true

@@ -6,6 +6,7 @@
 #include <QDateTime>
 #include <QList>
 #include <QNetworkAccessManager>
+#include <QNetworkCookie>
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QTimer>
@@ -435,15 +436,50 @@ void NmHttpClient::onReplyFinished()
     const QVariant redirectVariant =
         reply->attribute(QNetworkRequest::RedirectionTargetAttribute);
 
-    // 收 Cookie
+    /*
+     * 收 Cookie —— ★ 关键修复（扫码 803 凭证丢失的真正根因）：
+     *
+     * 803 那次响应会【一次发多个 Set-Cookie】（__csrf / MUSIC_R_T /
+     * MUSIC_A / MUSIC_U …），而 Qt 4.8 的 rawHeader("Set-Cookie") 只返回
+     * 【第一个】同名头。原来那段遍历 rawHeaderList() 再 rawHeader() 的代码
+     * 看似在循环，其实每次都取到同一个第一个 cookie —— MUSIC_U 常常排在
+     * 后面，于是永远收不到，界面就一直报"没拿到登录凭证"。
+     *
+     * 参考项目用 Python 的 resp.headers.get_all("Set-Cookie") 取全部，
+     * 所以它能成功。这里等价地走 SetCookieHeader（Qt 会解析成完整列表，
+     * 与 cookie jar 是否为 0 无关），再逐个喂给 NmCookieStore。
+     */
     if (m_cookieStore) {
+        const QVariant cookieVariant =
+            reply->header(QNetworkRequest::SetCookieHeader);
+        // QList<QNetworkCookie> 在 Qt 里是 UserType（不是 QVariant::List），
+        // 直接 qvariant_cast，转换失败自然得到空表，不要按 type 过滤。
+        const QList<QNetworkCookie> cookieList =
+            cookieVariant.isValid()
+                ? qvariant_cast<QList<QNetworkCookie> >(cookieVariant)
+                : QList<QNetworkCookie>();
+        for (int i = 0; i < cookieList.size(); ++i) {
+            const QNetworkCookie &c = cookieList.at(i);
+            const QString headerLine = QString::fromLatin1(c.name().constData())
+                    + QLatin1String("=")
+                    + QString::fromLatin1(c.value().constData());
+            m_cookieStore->setFromHeader(headerLine, replyUrl.host());
+        }
+
+        /*
+         * 兜底：某些 NDK 版本 header(SetCookieHeader) 不返回 List，
+         * 退回手工遍历 rawHeaderList —— 对每个同名头单独取，尽量多收几个。
+         */
         const QList<QByteArray> rawCookies = reply->rawHeaderList();
         for (int i = 0; i < rawCookies.size(); ++i) {
-            if (rawCookies.at(i).toLower() == QByteArray("set-cookie")) {
-                const QByteArray value = reply->rawHeader(rawCookies.at(i));
-                m_cookieStore->setFromHeader(QString::fromLatin1(value.constData()),
-                                             replyUrl.host());
-            }
+            if (rawCookies.at(i).toLower() != QByteArray("set-cookie"))
+                continue;
+            const QByteArray value = reply->rawHeader(rawCookies.at(i));
+            if (value.isEmpty())
+                continue;
+            // 避免和上面 SetCookieHeader 收的重复（重复插入无害，这里仅跳过纯空）
+            m_cookieStore->setFromHeader(QString::fromLatin1(value.constData()),
+                                         replyUrl.host());
         }
     }
 

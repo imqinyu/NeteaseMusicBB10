@@ -230,9 +230,9 @@ public:
     /*!
      * /api/login/qrcode/unikey 的结果（扫码登录第一步：拿二维码 key）。
      *
-     * ★ 用的是【老接口族】（/api/login/qrcode/*），和参考项目
-     *   cloudmusicqt 一致 —— 那套已在真机上验证过。新版 /login/qr/*
-     *   不保证混用可用，所以别改过去。
+     * ★ 用的是【老接口族】（/api/login/qrcode/*）。参数取 type=1
+     *   （真机验证过的组合：type=1 + https 登录 URL + os=pc/appver 头）；
+     *   原源码的 type=3 从没真机跑通，别再改回去。
      */
     struct QrKeyParse
     {
@@ -265,6 +265,12 @@ public:
         QString error;
         /*! 上面的 800 / 801 / 802 / 803 */
         int code;
+        /*!
+         * 803 成功时部分服务端会把凭证直接放在响应体的 cookies 字段里
+         * （形如 "MUSIC_U=...; __csrf=..."），而不是 Set-Cookie 头。
+         * 这里留作兜底：C++ 先取 Set-Cookie，取不到再用这个值。
+         */
+        QString cookies;
 
         QrStatusParse()
             : ok(false)

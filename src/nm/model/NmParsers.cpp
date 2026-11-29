@@ -27,6 +27,51 @@ void extractError(const NmJson &root, int *code, QString *text)
     }
 }
 
+/*!
+ * 把 803 响应体里各种形态的 cookie 字段摊平成 "k=v; k2=v2"。
+ * 见过的形态：字符串、{"MUSIC_U":"..."} 对象、["MUSIC_U=..."] 数组。
+ */
+QString flattenCookieValue(const NmJson &v, int depth)
+{
+    if (depth > 4)
+        return QString();
+
+    if (v.isString() || v.isNumber())
+        return v.toString();
+
+    if (v.isArray()) {
+        QStringList parts;
+        foreach (const NmJson &item, v.items()) {
+            const QString part = flattenCookieValue(item, depth + 1);
+            if (!part.isEmpty())
+                parts.append(part);
+        }
+        return parts.join(QLatin1String("; "));
+    }
+
+    if (v.isObject()) {
+        const QMap<QString, NmJson> members = v.members();
+        QStringList parts;
+        for (QMap<QString, NmJson>::const_iterator it = members.constBegin();
+             it != members.constEnd(); ++it) {
+            const QString key = it.key();
+            const NmJson &value = it.value();
+            if ((key.compare(QLatin1String("MUSIC_U"), Qt::CaseInsensitive) == 0
+                 || key.compare(QLatin1String("musicU"), Qt::CaseInsensitive) == 0)
+                && (value.isString() || value.isNumber())) {
+                parts.append(QLatin1String("MUSIC_U=") + value.toString());
+                continue;
+            }
+            const QString part = flattenCookieValue(value, depth + 1);
+            if (!part.isEmpty())
+                parts.append(part);
+        }
+        return parts.join(QLatin1String("; "));
+    }
+
+    return QString();
+}
+
 } // anonymous namespace
 
 QString NmParsers::joinArtists(const QList<NmJson> &artists)
@@ -446,11 +491,43 @@ NmParsers::LevelParse NmParsers::parseLevel(const NmJson &root)
         return out;
     }
 
-    // 实测：data 是对象（不是数组）—— {userId, level, nowPlayCount, ...}
-    const NmJson &data = root.member(QLatin1String("data"));
+    /*
+     * data 通常是对象 {userId, level, nowPlayCount, ...}；个别版本是数组，
+     * 取第一个元素。字段名也随接口版本变过：
+     *   nowPlayCount（weapi 2026-11 实测）/ playCount / listenSongs / songCount
+     * 全部试着取，取到第一个非零的就用它 —— 不能只读 nowPlayCount，
+     * 否则接口一改版界面就永远显示"累计听歌 0 首"。
+     */
+    NmJson data = root.member(QLatin1String("data"));
+    if (data.isArray()) {
+        const QList<NmJson> items = data.items();
+        if (!items.isEmpty())
+            data = items.first();
+    }
+
     out.level = (int)data.member(QLatin1String("level")).toLongLong();
-    out.playCount = (int)data.member(QLatin1String("nowPlayCount")).toLongLong();
     out.loginCount = (int)data.member(QLatin1String("nowLoginCount")).toLongLong();
+
+    static const char *kPlayCountKeys[] = {
+        "nowPlayCount", "playCount", "listenSongs", "songCount", "listenCount"
+    };
+    for (unsigned i = 0; i < sizeof(kPlayCountKeys) / sizeof(kPlayCountKeys[0]); ++i) {
+        const int n = (int)data.member(QLatin1String(kPlayCountKeys[i])).toLongLong();
+        if (n > 0) {
+            out.playCount = n;
+            break;
+        }
+    }
+    // 最后兜底：顶层也可能直接给
+    if (out.playCount <= 0) {
+        for (unsigned i = 0; i < sizeof(kPlayCountKeys) / sizeof(kPlayCountKeys[0]); ++i) {
+            const int n = (int)root.member(QLatin1String(kPlayCountKeys[i])).toLongLong();
+            if (n > 0) {
+                out.playCount = n;
+                break;
+            }
+        }
+    }
 
     out.ok = true;
     return out;
@@ -672,11 +749,35 @@ NmParsers::QrStatusParse NmParsers::parseQrStatus(const NmJson &root)
     }
 
     /*
-     * 响应里就 code 有用：800 过期 / 801 待扫码 / 802 待确认 / 803 成功。
-     * ★ 803 这次响应会带 Set-Cookie（MUSIC_U）—— 但那是在
-     *   NmHttpClient 里统一收的，不归这里管。
+     * 800 过期 / 801 待扫码 / 802 待确认 / 803 成功。
+     * ★ 803 的凭证优先取 Set-Cookie（NmHttpClient 统一收）；
+     *   但服务端有时只把它放在响应体 cookies/cookie 字段里，这里一起收下兜底。
      */
     out.code = (int)root.member(QLatin1String("code")).toLongLong(0);
+
+    /*
+     * ★ 803 的凭证形态不固定：字符串 / 对象 / 数组都见过，字段名也会变
+     *   （cookie / cookies / musicU / MUSIC_U）。全部摊平再拼成 cookie 串。
+     */
+    QStringList parts;
+    static const char *cookieKeys[] = {
+        "cookie", "cookies", "musicU", "MUSIC_U"
+    };
+    for (unsigned i = 0; i < sizeof(cookieKeys) / sizeof(cookieKeys[0]); ++i) {
+        const QString flat = flattenCookieValue(
+                    root.member(QLatin1String(cookieKeys[i])), 0);
+        if (!flat.isEmpty() && !parts.contains(flat))
+            parts.append(flat);
+    }
+    // 最后兜底：扫所有字段，只要字符串里出现 MUSIC_U= 就收
+    if (!parts.join(QLatin1String("; ")).contains(QLatin1String("MUSIC_U="))) {
+        foreach (const QString &key, root.keys()) {
+            const QString flat = flattenCookieValue(root.member(key), 0);
+            if (flat.contains(QLatin1String("MUSIC_U=")))
+                parts.append(flat);
+        }
+    }
+    out.cookies = parts.join(QLatin1String("; "));
 
     out.ok = true;
     return out;

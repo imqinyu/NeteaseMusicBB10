@@ -62,9 +62,15 @@ QList<KeyValue> NmApi::commonHeaders() const
 {
     QList<KeyValue> headers;
     headers.append(qMakePair(QString(QLatin1String("Referer")),
-                             QString(QLatin1String("http://music.163.com/"))));
+                             QString(QLatin1String("https://music.163.com/"))));
     // UA 由 NmHttpClient 默认注入，这里不重复
-    if (m_session && m_session->hasCookie())
+    /*
+     * ★ 原来只有 hasCookie()（即已拿到 MUSIC_U）才带 Cookie 头，
+     *   扫码登录阶段一条都不带。真机验证过的实现在取 key/轮询时都带
+     *   "os=pc; appver=2.9.8;"，所以这里无条件带 cookieHeader() ——
+     *   未登录时它返回客户端标识，登录后返回完整凭证。
+     */
+    if (m_session)
         headers.append(qMakePair(QString(QLatin1String("Cookie")),
                                  m_session->cookieHeader()));
     return headers;
@@ -221,12 +227,13 @@ int NmApi::fetchLyric(qint64 songId)
 int NmApi::fetchQrKey()
 {
     /*
-     * 扫码登录第一步。type=3 表示"生成给 PC/网页端用的登录二维码"
-     * （照参考项目 cloudmusicqt 的取值）。
+     * 扫码登录第一步。★ 用 type=1（网页/通用登录码），不要用 type=3：
+     * 原源码用 3，但那个入口一直被注释掉、从没真机跑通；真机 verified 的
+     * 实现（2026-10 probe）是 type=1 + https://music.163.com/login?codekey=。
      */
     QList<KeyValue> params;
     params.append(qMakePair(QString(QLatin1String("type")),
-                            QString::number(3)));
+                            QString::number(1)));
     return sendGet(QLatin1String(tagQrKey()),
                    QLatin1String("/login/qrcode/unikey"), params);
 }
@@ -236,7 +243,7 @@ int NmApi::fetchQrStatus(const QString &key)
     QList<KeyValue> params;
     params.append(qMakePair(QString(QLatin1String("key")), key));
     params.append(qMakePair(QString(QLatin1String("type")),
-                            QString::number(3)));
+                            QString::number(1)));
     return sendGet(QLatin1String(tagQrStatus()),
                    QLatin1String("/login/qrcode/client/login"), params);
 }

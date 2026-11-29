@@ -88,6 +88,9 @@ void NmCookieStore::setFromHeader(const QString &setCookieValue, const QString &
     if (cookie.name.isEmpty())
         return;
 
+    // 原始值兜底：不受 Expires/设备时钟影响，专门给 value() 取登录凭证用
+    m_rawValues.insert(cookie.name, cookie.value);
+
     for (int i = 1; i < segments.size(); ++i) {
         const QString segment = segments.at(i).trimmed();
         const int sep = segment.indexOf(QLatin1Char('='));
@@ -185,12 +188,30 @@ QString NmCookieStore::value(const QString &name) const
         if (m_cookies.at(i).name == name)
             return m_cookies.at(i).value;
     }
+    // 兜底：m_cookies 里那条可能因为设备时钟被判过期删掉了
+    if (m_rawValues.contains(name))
+        return m_rawValues.value(name);
     return QString();
+}
+
+QStringList NmCookieStore::names() const
+{
+    QStringList out;
+    for (int i = 0; i < m_cookies.size(); ++i) {
+        if (!out.contains(m_cookies.at(i).name))
+            out.append(m_cookies.at(i).name);
+    }
+    foreach (const QString &name, m_rawValues.keys()) {
+        if (!out.contains(name))
+            out.append(name);
+    }
+    return out;
 }
 
 void NmCookieStore::clear()
 {
     m_cookies.clear();
+    m_rawValues.clear();
 }
 
 void NmCookieStore::purgeExpired()
@@ -236,6 +257,7 @@ void NmCookieStore::restore(const QString &data)
         cookie.hostOnly = false;
         cookie.path = QLatin1String("/");
         m_cookies.append(cookie);
+        m_rawValues.insert(cookie.name, cookie.value);
     }
 }
 
