@@ -3,6 +3,10 @@
     <context>
         <name>AboutPage</name>
         <message utf8="true">
+            <source>检查更新</source>
+            <translation>Check for Updates</translation>
+        </message>
+        <message utf8="true">
             <location filename="../assets/AboutPage.qml" line="10" />
             <source>关于</source>
             <translation>About</translation>
@@ -1684,6 +1688,227 @@ Copy the MUSIC_U value (or the full cookie).</translation>
         <message utf8="true">
             <source>当前未播放，结束曲目暂无法确定。</source>
             <translation>Nothing is playing. The final track cannot be predicted.</translation>
+        </message>
+    </context>
+    <context>
+        <name>SoftwareUpdatePage</name>
+        <message utf8="true">
+            <source>软件更新</source>
+            <translation>Software Update</translation>
+        </message>
+        <message utf8="true">
+            <source>下载更新</source>
+            <translation>Download Update</translation>
+        </message>
+        <message utf8="true">
+            <source>检查更新</source>
+            <translation>Check for Updates</translation>
+        </message>
+        <message utf8="true">
+            <source>更新设置</source>
+            <translation>Update Settings</translation>
+        </message>
+        <message utf8="true">
+            <source>更新记录</source>
+            <translation>Update History</translation>
+        </message>
+        <message utf8="true">
+            <source>校验本地 BAR</source>
+            <translation>Verify Local BAR</translation>
+        </message>
+        <message utf8="true">
+            <source>正在下载更新…</source>
+            <translation>Downloading update…</translation>
+        </message>
+        <message utf8="true">
+            <source>正在校验安装包…</source>
+            <translation>Verifying the update package…</translation>
+        </message>
+        <message utf8="true">
+            <source>此次更新包含修复和改进，建议所有用户升级</source>
+            <translation>This update includes fixes and improvements. All users are encouraged to update.</translation>
+        </message>
+        <message utf8="true">
+            <source>选择 BAR 安装包</source>
+            <translation>Select a BAR Package</translation>
+        </message>
+        <message utf8="true">
+            <source>启动时检查更新</source>
+            <translation>Check for updates at startup</translation>
+        </message>
+        <message utf8="true">
+            <source>定期检查频率</source>
+            <translation>Check frequency</translation>
+        </message>
+        <message utf8="true">
+            <source>每周</source>
+            <translation>Every week</translation>
+        </message>
+        <message utf8="true">
+            <source>每天</source>
+            <translation>Every day</translation>
+        </message>
+        <message utf8="true">
+            <source>每三天</source>
+            <translation>Every three days</translation>
+        </message>
+        <message utf8="true">
+            <source>关闭定期检查</source>
+            <translation>Off</translation>
+        </message>
+    </context>
+    <context>
+        <name>SoftwareUpdater</name>
+        <message utf8="true">
+            <source>正在下载软件更新</source>
+            <translation>Downloading Software Update</translation>
+        </message>
+        <message utf8="true">
+            <source>取消</source>
+            <translation>Cancel</translation>
+        </message>
+        <message utf8="true">
+            <source>后台继续</source>
+            <translation>Continue in Background</translation>
+        </message>
+        <message utf8="true">
+            <source>下载已取消</source>
+            <translation>Download canceled</translation>
+        </message>
+        <message utf8="true">
+            <source>更新包已保存到下载目录</source>
+            <translation>The update package was saved to Downloads.</translation>
+        </message>
+        <message utf8="true">
+            <source>软件更新可用 转到“关于&gt;检查更新”来查看</source>
+            <translation>Software update available. Go to About &gt; Check for Updates to view it.</translation>
+        </message>
+        <message utf8="true">
+            <source>确定</source>
+            <translation>OK</translation>
+        </message>
+        <message utf8="true">
+            <source>尚未配置更新源</source>
+            <translation>The update source is unconfigured.</translation>
+        </message>
+        <message utf8="true">
+            <source>尚未检查更新</source>
+            <translation>Updates have yet to be checked.</translation>
+        </message>
+        <message utf8="true">
+            <source>更新可用</source>
+            <translation>Update available</translation>
+        </message>
+        <message utf8="true">
+            <source>更新安装包</source>
+            <translation>Update Package</translation>
+        </message>
+        <message utf8="true">
+            <source>无法读取当前应用的版本</source>
+            <translation>The installed version could not be read.</translation>
+        </message>
+        <message utf8="true">
+            <source>正在检查更新…</source>
+            <translation>Checking for updates…</translation>
+        </message>
+        <message utf8="true">
+            <source>您已安装最新版本</source>
+            <translation>You have the latest version.</translation>
+        </message>
+        <message utf8="true">
+            <source>您已安装最新版本的 %1</source>
+            <translation>You have the latest version of %1.</translation>
+        </message>
+        <message utf8="true">
+            <source>包名匹配</source>
+            <translation>Package name matches.</translation>
+        </message>
+        <message utf8="true">
+            <source>BAR 已校验并保存到下载目录。
+
+%1</source>
+            <translation>The BAR was verified and saved to Downloads.
+
+%1</translation>
+        </message>
+    </context>
+    <context>
+        <name>UpdateJob</name>
+        <message utf8="true">
+            <source>无法连接更新服务器，请检查网络后重试</source>
+            <translation>Could not reach the update server. Check your connection and try again.</translation>
+        </message>
+        <message utf8="true">
+            <source>更新源暂时限制访问，请稍后再试</source>
+            <translation>The update source is temporarily rate limited. Try again later.</translation>
+        </message>
+        <message utf8="true">
+            <source>更新源没有公开的正式版本</source>
+            <translation>The update source has no public stable release.</translation>
+        </message>
+        <message utf8="true">
+            <source>检查更新失败（HTTP %1）</source>
+            <translation>Could not check for updates (HTTP %1).</translation>
+        </message>
+        <message utf8="true">
+            <source>检查更新失败：%1</source>
+            <translation>Could not check for updates: %1</translation>
+        </message>
+        <message utf8="true">
+            <source>无法识别发布信息</source>
+            <translation>The release information could not be read.</translation>
+        </message>
+        <message utf8="true">
+            <source>此版本有多个可选 BAR，请在更新源配置中指定附件名</source>
+            <translation>This release has several matching BAR files. Specify an asset name in the update source configuration.</translation>
+        </message>
+        <message utf8="true">
+            <source>此版本没有适用于当前设备的 BAR 安装包</source>
+            <translation>This release has no BAR package for this device.</translation>
+        </message>
+        <message utf8="true">
+            <source>BAR 下载信息无效</source>
+            <translation>The BAR download information is invalid.</translation>
+        </message>
+        <message utf8="true">
+            <source>无法读取当前应用的包名</source>
+            <translation>The installed package name could not be read.</translation>
+        </message>
+        <message utf8="true">
+            <source>无法保存更新包</source>
+            <translation>The update package could not be saved.</translation>
+        </message>
+        <message utf8="true">
+            <source>BAR 大小无效</source>
+            <translation>The BAR file size is invalid.</translation>
+        </message>
+        <message utf8="true">
+            <source>下载更新失败（HTTP %1）</source>
+            <translation>Could not download the update (HTTP %1).</translation>
+        </message>
+        <message utf8="true">
+            <source>下载更新失败，请重试</source>
+            <translation>Could not download the update. Try again.</translation>
+        </message>
+        <message utf8="true">
+            <source>更新包校验失败</source>
+            <translation>Could not verify the update package.</translation>
+        </message>
+        <message utf8="true">
+            <source>无法将已校验的 BAR 保存到下载目录</source>
+            <translation>Could not save the verified BAR to Downloads.</translation>
+        </message>
+        <message utf8="true">
+            <source>无法读取 BAR 包清单</source>
+            <translation>Could not read the BAR manifest.</translation>
+        </message>
+        <message utf8="true">
+            <source>包名不匹配</source>
+            <translation>Package name does not match.</translation>
+        </message>
+        <message utf8="true">
+            <source>更新包版本或架构不匹配</source>
+            <translation>The update version or architecture does not match.</translation>
         </message>
     </context>
 </TS>

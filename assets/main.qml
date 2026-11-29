@@ -149,7 +149,7 @@ TabbedPane {
      *   返回手势，刚推的页面会被判 isSuggestedStackOk 弹回（官方 TabAppMenu
      *   示例同款处理）。pop 回来时再把菜单打开（见各 NavigationPane）。
      */
-    function pushPage(component, extraSetup) {
+    function pushPage(component, extraSetup, retainedPage) {
         music.trace("pushPage: enter")
         var nav = root.activePane
         if (!nav) {
@@ -157,13 +157,15 @@ TabbedPane {
             music.notifyError(qsTr("打开页面失败：无法获取导航栈"))
             return
         }
-        var page = component.createObject(nav)
+        var page = retainedPage || component.createObject(nav)
         if (!page) {
             music.trace("pushPage: createObject returned null")
             music.notifyError(qsTr("页面加载失败（QML 文件有错误）"))
             return
         }
-        music.trace("pushPage: created " + page.objectName)
+        if (page === nav.top)
+            return page
+        music.trace("pushPage: opening " + page.objectName)
         if (extraSetup)
             extraSetup(page)
 
@@ -187,6 +189,14 @@ TabbedPane {
     }
     function pushAbout() {
         pushPage(aboutPageDef)
+    }
+    function pushSoftwareUpdate() {
+        var nav = root.activePane
+        if (!nav) {
+            pushPage(softwareUpdatePageDef)
+            return
+        }
+        nav.softwareUpdateView = pushPage(softwareUpdatePageDef, null, nav.softwareUpdateView)
     }
     function pushSearch() {
         pushPage(searchPageDef)
@@ -333,6 +343,7 @@ TabbedPane {
         NavigationPane {
             id: libraryNav
             objectName: "libraryNav"
+            property Page softwareUpdateView
             peekEnabled: true
             onPushTransitionEnded: {
                 // pushPage 推页时临时关掉了 peek，这里恢复（见 pushPage 注释）
@@ -344,7 +355,7 @@ TabbedPane {
                 // 非歌单页没有 myList 属性，page.myList 为 undefined，跳过。
                 // page 可能为 null（返回到根后又多触发一次 pop），必须判空，
                 // 否则 page.destroy() 直接抛 TypeError。
-                if (page) {
+                if (page && !page.retainOnPop) {
                     // 艺人资料页离开时还原她进来前的列表（见 MusicController::snapshotList）
                     if (page.restoreListOnPop)
                         music.restoreList()
@@ -629,6 +640,7 @@ TabbedPane {
         NavigationPane {
             id: discoverNav
             objectName: "discoverNav"
+            property Page softwareUpdateView
             peekEnabled: true
             onPushTransitionEnded: {
                 // pushPage 推页时临时关掉了 peek，这里恢复（见 pushPage 注释）
@@ -640,7 +652,7 @@ TabbedPane {
                 // 非歌单页没有 myList 属性，page.myList 为 undefined，跳过。
                 // page 可能为 null（返回到根后又多触发一次 pop），必须判空，
                 // 否则 page.destroy() 直接抛 TypeError。
-                if (page) {
+                if (page && !page.retainOnPop) {
                     // 艺人资料页离开时还原她进来前的列表（见 MusicController::snapshotList）
                     if (page.restoreListOnPop)
                         music.restoreList()
@@ -902,12 +914,13 @@ TabbedPane {
         NavigationPane {
             id: allSongsNav
             objectName: "allSongsNav"
+            property Page softwareUpdateView
             peekEnabled: true
             onPushTransitionEnded: {
                 peekEnabled = true
             }
             onPopTransitionEnded: {
-                if (page) {
+                if (page && !page.retainOnPop) {
                     if (page.restoreListOnPop)
                         music.restoreList()
                     if (page.myList)
@@ -1145,6 +1158,7 @@ TabbedPane {
         NavigationPane {
             id: mineNav
             objectName: "mineNav"
+            property Page softwareUpdateView
             peekEnabled: true
             onPushTransitionEnded: {
                 // pushPage 推页时临时关掉了 peek，这里恢复（见 pushPage 注释）
@@ -1156,7 +1170,7 @@ TabbedPane {
                 // 非歌单页没有 myList 属性，page.myList 为 undefined，跳过。
                 // page 可能为 null（返回到根后又多触发一次 pop），必须判空，
                 // 否则 page.destroy() 直接抛 TypeError。
-                if (page) {
+                if (page && !page.retainOnPop) {
                     // 艺人资料页离开时还原她进来前的列表（见 MusicController::snapshotList）
                     if (page.restoreListOnPop)
                         music.restoreList()
@@ -1469,7 +1483,16 @@ TabbedPane {
         },
         ComponentDefinition {
             id: aboutPageDef
-            source: "AboutPage.qml"
+            AboutPage {
+                onCheckForUpdates: root.pushSoftwareUpdate()
+            }
+        },
+        ComponentDefinition {
+            id: softwareUpdatePageDef
+            SoftwareUpdatePage {
+                navigator: root
+                updater: softwareUpdater
+            }
         },
         ComponentDefinition {
             id: playlistPageDef

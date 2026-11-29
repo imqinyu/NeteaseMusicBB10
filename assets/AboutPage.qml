@@ -5,10 +5,20 @@ import bb.cascades 1.4
 Page {
     id: aboutPage
     objectName: "aboutPage"
+    signal checkForUpdates()
 
     titleBar: TitleBar {
         title: qsTr("关于")
     }
+    actions: [
+        ActionItem {
+            objectName: "aboutCheckForUpdates"
+            ActionBar.placement: ActionBarPlacement.Signature
+            title: qsTr("检查更新")
+            imageSource: "asset:///icons/ic_sync.png"
+            onTriggered: aboutPage.checkForUpdates()
+        }
+    ]
 
     ScrollView {
         Container {

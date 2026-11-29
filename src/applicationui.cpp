@@ -18,6 +18,7 @@
 
 #include "MusicController.hpp"
 #include "nm/util/NmTr.hpp"
+#include "update/SoftwareUpdater.hpp"
 
 #include <bb/cascades/Application>
 #include <bb/cascades/QmlDocument>
@@ -76,6 +77,8 @@ ApplicationUI::ApplicationUI() :
     // 逻辑层入口：QML 里用 music.xxx 调用
     m_pMusic = new MusicController(this);
     qml->setContextProperty("music", m_pMusic);
+    SoftwareUpdater* softwareUpdater = new SoftwareUpdater(this);
+    qml->setContextProperty("softwareUpdater", softwareUpdater);
 
     // ★ 先应用用户保存的主题，再建 UI：避免启动时先亮后暗地闪一下
     m_pMusic->applySavedTheme();
@@ -148,6 +151,8 @@ ApplicationUI::ApplicationUI() :
 
     // Set created root object as the application scene
     Application::instance()->setScene(root);
+    if (root)
+        softwareUpdater->start();
 
     // 读取本地登录态。放在 setScene 之后，这样 QML 已经绑定好属性，
     // 能立刻反映登录状态。

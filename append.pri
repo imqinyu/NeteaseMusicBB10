@@ -30,6 +30,7 @@ NM_LAYER_SOURCES = \
     $$files($$BASEDIR/src/nm/session/*.cpp) \
     $$files($$BASEDIR/src/nm/model/*.cpp) \
     $$files($$BASEDIR/src/nm/api/*.cpp) \
+    $$files($$BASEDIR/src/update/*.cpp) \
     $$quote($$BASEDIR/src/MusicController.cpp)
 
 NM_LAYER_HEADERS = \
@@ -38,6 +39,7 @@ NM_LAYER_HEADERS = \
     $$files($$BASEDIR/src/nm/session/*.hpp) \
     $$files($$BASEDIR/src/nm/model/*.hpp) \
     $$files($$BASEDIR/src/nm/api/*.hpp) \
+    $$files($$BASEDIR/src/update/*.hpp) \
     $$quote($$BASEDIR/src/MusicController.hpp)
 
 SOURCES = $$NM_EXISTING_SOURCES
@@ -114,6 +116,9 @@ LIBS += -lbbmultimedia
 #     ★ 没有它链接会报 undefined reference to bb::system::SystemToast
 # ---------------------------------------------------------------------------
 LIBS += -lbbsystem
+
+# GitHub Releases and the BAR file picker.
+LIBS += -lbb -lbbdata -lbbcascadespickers -lcurl -lssl -lcrypto
 
 # ---------------------------------------------------------------------------
 # 4) Qt 模块

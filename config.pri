@@ -60,8 +60,10 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/QueuePage.qml) \
         $$quote($$BASEDIR/assets/SearchPage.qml) \
         $$quote($$BASEDIR/assets/SettingsPage.qml) \
+        $$quote($$BASEDIR/assets/SoftwareUpdatePage.qml) \
         $$quote($$BASEDIR/assets/SongListItem.qml) \
         $$quote($$BASEDIR/assets/UserDetailPage.qml) \
+        $$quote($$BASEDIR/assets/icons/GridIconDownloads.png) \
         $$quote($$BASEDIR/assets/icons/GridIconVideo.png) \
         $$quote($$BASEDIR/assets/icons/ca_recent_contacts.png) \
         $$quote($$BASEDIR/assets/icons/cs_nc_no_contacts.png) \
@@ -107,12 +109,19 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/icons/ic_shuffle_all.png) \
         $$quote($$BASEDIR/assets/icons/ic_shuffle_all_active.png) \
         $$quote($$BASEDIR/assets/icons/ic_shuffle_all_focus.png) \
+        $$quote($$BASEDIR/assets/icons/ic_status.png) \
+        $$quote($$BASEDIR/assets/icons/ic_sync.png) \
         $$quote($$BASEDIR/assets/icons/icon.png) \
         $$quote($$BASEDIR/assets/icons/placeholder image.png) \
         $$quote($$BASEDIR/assets/images/avatar_bright.png) \
         $$quote($$BASEDIR/assets/images/ic_default.png) \
         $$quote($$BASEDIR/assets/images/placeholder.png) \
-        $$quote($$BASEDIR/assets/main.qml)
+        $$quote($$BASEDIR/assets/main.qml) \
+        $$quote($$BASEDIR/assets/update-cacert.pem) \
+        $$quote($$BASEDIR/assets/update-images/netease-1.0.7-menu.png) \
+        $$quote($$BASEDIR/assets/update-images/netease-1.0.7-timer.png) \
+        $$quote($$BASEDIR/assets/update-source.ini) \
+        $$quote($$BASEDIR/assets/updatehis.md)
 }
 
 config_pri_source_group1 {
@@ -131,7 +140,9 @@ config_pri_source_group1 {
         $$quote($$BASEDIR/src/nm/util/NmJson.cpp) \
         $$quote($$BASEDIR/src/nm/util/NmQrCode.cpp) \
         $$quote($$BASEDIR/src/nm/util/NmString.cpp) \
-        $$quote($$BASEDIR/src/nm/util/qrcodegen/qrcodegen.cpp)
+        $$quote($$BASEDIR/src/nm/util/qrcodegen/qrcodegen.cpp) \
+        $$quote($$BASEDIR/src/update/SoftwareUpdater.cpp) \
+        $$quote($$BASEDIR/src/update/UpdateJob.cpp)
 
     HEADERS += \
         $$quote($$BASEDIR/src/MusicController.hpp) \
@@ -149,7 +160,9 @@ config_pri_source_group1 {
         $$quote($$BASEDIR/src/nm/util/NmSleepTimer.hpp) \
         $$quote($$BASEDIR/src/nm/util/NmString.hpp) \
         $$quote($$BASEDIR/src/nm/util/NmTr.hpp) \
-        $$quote($$BASEDIR/src/nm/util/qrcodegen/qrcodegen.h)
+        $$quote($$BASEDIR/src/nm/util/qrcodegen/qrcodegen.h) \
+        $$quote($$BASEDIR/src/update/SoftwareUpdater.hpp) \
+        $$quote($$BASEDIR/src/update/UpdateJob.hpp)
 }
 
 CONFIG += precompile_header
@@ -198,6 +211,11 @@ lupdate_inclusion {
         $$quote($$BASEDIR/../src/nm/util/qrcodegen/*.cc) \
         $$quote($$BASEDIR/../src/nm/util/qrcodegen/*.cpp) \
         $$quote($$BASEDIR/../src/nm/util/qrcodegen/*.cxx) \
+        $$quote($$BASEDIR/../src/update/*.c) \
+        $$quote($$BASEDIR/../src/update/*.c++) \
+        $$quote($$BASEDIR/../src/update/*.cc) \
+        $$quote($$BASEDIR/../src/update/*.cpp) \
+        $$quote($$BASEDIR/../src/update/*.cxx) \
         $$quote($$BASEDIR/../assets/*.qml) \
         $$quote($$BASEDIR/../assets/*.js) \
         $$quote($$BASEDIR/../assets/*.qs) \
@@ -212,7 +230,10 @@ lupdate_inclusion {
         $$quote($$BASEDIR/../assets/icons/*.qs) \
         $$quote($$BASEDIR/../assets/images/*.qml) \
         $$quote($$BASEDIR/../assets/images/*.js) \
-        $$quote($$BASEDIR/../assets/images/*.qs)
+        $$quote($$BASEDIR/../assets/images/*.qs) \
+        $$quote($$BASEDIR/../assets/update-images/*.qml) \
+        $$quote($$BASEDIR/../assets/update-images/*.js) \
+        $$quote($$BASEDIR/../assets/update-images/*.qs)
 
     HEADERS += \
         $$quote($$BASEDIR/../src/*.h) \

@@ -1,5 +1,5 @@
 1
-77
+87
 1440x1440/AppCover.qml
 720x720/AppCover.qml
 AboutPage.qml
@@ -9,10 +9,12 @@ ArtistDetailPage.qml
 ArtistListItem.qml
 ArtistsPage.qml
 BarcodeLoginPage.qml
+barinstall.sh
 CommentsPage.qml
 DebugPage.qml
 icons/ca_recent_contacts.png
 icons/cs_nc_no_contacts.png
+icons/GridIconDownloads.png
 icons/GridIconVideo.png
 icons/icon.png
 icons/ic_add.png
@@ -57,6 +59,8 @@ icons/ic_share.png
 icons/ic_shuffle_all.png
 icons/ic_shuffle_all_active.png
 icons/ic_shuffle_all_focus.png
+icons/ic_status.png
+icons/ic_sync.png
 icons/placeholder image.png
 images/avatar_bright.png
 images/ic_default.png
@@ -75,5 +79,11 @@ PropertiesPage.qml
 QueuePage.qml
 SearchPage.qml
 SettingsPage.qml
+SoftwareUpdatePage.qml
 SongListItem.qml
+update-cacert.pem
+update-images/netease-1.0.7-menu.png
+update-images/netease-1.0.7-timer.png
+update-source.ini
+updatehis.md
 UserDetailPage.qml
