@@ -63,6 +63,7 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/SoftwareUpdatePage.qml) \
         $$quote($$BASEDIR/assets/SongListItem.qml) \
         $$quote($$BASEDIR/assets/UserDetailPage.qml) \
+        $$quote($$BASEDIR/assets/barinstall.sh) \
         $$quote($$BASEDIR/assets/icons/GridIconDownloads.png) \
         $$quote($$BASEDIR/assets/icons/GridIconVideo.png) \
         $$quote($$BASEDIR/assets/icons/ca_recent_contacts.png) \
