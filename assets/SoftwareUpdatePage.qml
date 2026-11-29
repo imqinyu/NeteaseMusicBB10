@@ -53,7 +53,7 @@ Page {
         },
         ActionItem {
             objectName: "localBarAction"
-            title: qsTr("安装本地 BAR")
+            title: qsTr("本地更新")
             imageSource: "asset:///icons/GridIconDownloads.png"
             enabled: !updater.busy
             onTriggered: packagePicker.open()
