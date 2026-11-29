@@ -1,5 +1,5 @@
 1
-87
+89
 1440x1440/AppCover.qml
 720x720/AppCover.qml
 AboutPage.qml
@@ -84,6 +84,8 @@ SongListItem.qml
 update-cacert.pem
 update-images/netease-1.0.7-menu.png
 update-images/netease-1.0.7-timer.png
+update-images/netease-1.0.9-qrlogin.png
+update-images/netease-1.0.9-update.png
 update-source.ini
 updatehis.md
 UserDetailPage.qml

@@ -121,6 +121,8 @@ config_pri_assets {
         $$quote($$BASEDIR/assets/update-cacert.pem) \
         $$quote($$BASEDIR/assets/update-images/netease-1.0.7-menu.png) \
         $$quote($$BASEDIR/assets/update-images/netease-1.0.7-timer.png) \
+        $$quote($$BASEDIR/assets/update-images/netease-1.0.9-qrlogin.png) \
+        $$quote($$BASEDIR/assets/update-images/netease-1.0.9-update.png) \
         $$quote($$BASEDIR/assets/update-source.ini) \
         $$quote($$BASEDIR/assets/updatehis.md)
 }
